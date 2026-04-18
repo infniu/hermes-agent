@@ -693,6 +693,7 @@ def check_dangerous_command(command: str, env_type: str,
             "message": f"BLOCKED: User denied this potentially dangerous command (matched '{description}' pattern). Do NOT retry this command - the user has explicitly rejected it.",
             "pattern_key": pattern_key,
             "description": description,
+            "explanation": _get_explanation(warnings[0][1]) if warnings else "",
         }
 
     if choice == "session":
@@ -953,11 +954,13 @@ def check_all_command_guards(command: str, env_type: str,
 
         # Fallback: no gateway callback registered (e.g. cron, batch).
         # Return approval_required for backward compat.
+        _explanation = _get_explanation(warnings[0][1]) if warnings else ""
         submit_pending(session_key, {
             "command": command,
             "pattern_key": primary_key,
             "pattern_keys": all_keys,
             "description": combined_desc,
+            "explanation": _explanation,
         })
         return {
             "approved": False,
@@ -965,6 +968,7 @@ def check_all_command_guards(command: str, env_type: str,
             "status": "approval_required",
             "command": command,
             "description": combined_desc,
+            "explanation": _explanation,
             "message": (
                 f"⚠️ {combined_desc}. Asking the user for approval.\n\n**Command:**\n```\n{command}\n```"
             ),
@@ -982,6 +986,7 @@ def check_all_command_guards(command: str, env_type: str,
             "message": "BLOCKED: User denied. Do NOT retry.",
             "pattern_key": primary_key,
             "description": combined_desc,
+            "explanation": _get_explanation(warnings[0][1]) if warnings else "",
         }
 
     # Persist approval for each warning individually
