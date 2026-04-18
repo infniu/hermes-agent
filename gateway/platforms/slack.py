@@ -1242,9 +1242,9 @@ class SlackAdapter(BasePlatformAdapter):
                     "text": {
                         "type": "mrkdwn",
                         "text": (
-                            f":warning: *Command Approval Required*\n"
+                            f":warning: *需要命令批准*\n"
                             f"```{cmd_preview}```\n"
-                            f"Reason: {description}"
+                            f"原因：{description}"
                         ),
                     },
                 },
@@ -1253,26 +1253,26 @@ class SlackAdapter(BasePlatformAdapter):
                     "elements": [
                         {
                             "type": "button",
-                            "text": {"type": "plain_text", "text": "Allow Once"},
+                            "text": {"type": "plain_text", "text": "允许一次"},
                             "style": "primary",
                             "action_id": "hermes_approve_once",
                             "value": session_key,
                         },
                         {
                             "type": "button",
-                            "text": {"type": "plain_text", "text": "Allow Session"},
+                            "text": {"type": "plain_text", "text": "本次会话"},
                             "action_id": "hermes_approve_session",
                             "value": session_key,
                         },
                         {
                             "type": "button",
-                            "text": {"type": "plain_text", "text": "Always Allow"},
+                            "text": {"type": "plain_text", "text": "始终允许"},
                             "action_id": "hermes_approve_always",
                             "value": session_key,
                         },
                         {
                             "type": "button",
-                            "text": {"type": "plain_text", "text": "Deny"},
+                            "text": {"type": "plain_text", "text": "拒绝"},
                             "style": "danger",
                             "action_id": "hermes_deny",
                             "value": session_key,
@@ -1283,7 +1283,7 @@ class SlackAdapter(BasePlatformAdapter):
 
             kwargs: Dict[str, Any] = {
                 "channel": chat_id,
-                "text": f"⚠️ Command approval required: {cmd_preview[:100]}",
+                "text": f"⚠️ 需要命令批准: {cmd_preview[:100]}",
                 "blocks": blocks,
             }
             if thread_ts:
@@ -1339,12 +1339,12 @@ class SlackAdapter(BasePlatformAdapter):
 
         # Update the message to show the decision and remove buttons
         label_map = {
-            "once": f"✅ Approved once by {user_name}",
-            "session": f"✅ Approved for session by {user_name}",
-            "always": f"✅ Approved permanently by {user_name}",
-            "deny": f"❌ Denied by {user_name}",
+            "once": f"✅ 已允许一次，由 {user_name}",
+            "session": f"✅ 已允许本次会话，由 {user_name}",
+            "always": f"✅ 已永久允许，由 {user_name}",
+            "deny": f"❌ 已拒绝，由 {user_name}",
         }
-        decision_text = label_map.get(choice, f"Resolved by {user_name}")
+        decision_text = label_map.get(choice, f"由 {user_name} 决定")
 
         # Get original text from the section block
         original_text = ""
@@ -1358,7 +1358,7 @@ class SlackAdapter(BasePlatformAdapter):
                 "type": "section",
                 "text": {
                     "type": "mrkdwn",
-                    "text": original_text or "Command approval request",
+                    "text": original_text or "命令批准请求",
                 },
             },
             {

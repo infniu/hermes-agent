@@ -181,10 +181,10 @@ _APPROVAL_CHOICE_MAP: Dict[str, str] = {
     "deny": "deny",
 }
 _APPROVAL_LABEL_MAP: Dict[str, str] = {
-    "once": "Approved once",
-    "session": "Approved for session",
-    "always": "Approved permanently",
-    "deny": "Denied",
+    "once": "已允许一次",
+    "session": "已允许本次会话",
+    "always": "已永久允许",
+    "deny": "已拒绝",
 }
 _FEISHU_BOT_MSG_TRACK_SIZE = 512                   # LRU size for tracking sent message IDs
 _FEISHU_REPLY_FALLBACK_CODES = frozenset({230011, 231003})  # reply target withdrawn/missing → create fallback
@@ -1479,7 +1479,7 @@ class FeishuAdapter(BasePlatformAdapter):
             card = {
                 "config": {"wide_screen_mode": True},
                 "header": {
-                    "title": {"content": "⚠️ Command Approval Required", "tag": "plain_text"},
+                    "title": {"content": "⚠️ 需要命令批准", "tag": "plain_text"},
                     "template": "orange",
                 },
                 "elements": [
@@ -1490,10 +1490,10 @@ class FeishuAdapter(BasePlatformAdapter):
                     {
                         "tag": "action",
                         "actions": [
-                            _btn("✅ Allow Once", "approve_once", "primary"),
-                            _btn("✅ Session", "approve_session"),
-                            _btn("✅ Always", "approve_always"),
-                            _btn("❌ Deny", "deny", "danger"),
+                            _btn("✅ 允许一次", "approve_once", "primary"),
+                            _btn("✅ 本次会话", "approve_session"),
+                            _btn("✅ 始终允许", "approve_always"),
+                            _btn("❌ 拒绝", "deny", "danger"),
                         ],
                     },
                 ],

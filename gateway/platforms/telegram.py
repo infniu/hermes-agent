@@ -1173,12 +1173,12 @@ class TelegramAdapter(BasePlatformAdapter):
         if not self._bot:
             return SendResult(success=False, error="Not connected")
         try:
-            default_hint = f" (default: {default})" if default else ""
-            text = f"⚕ *Update needs your input:*\n\n{prompt}{default_hint}"
+            default_hint = f"（默认：{default}）" if default else ""
+            text = f"⚕ *需要您的输入：*\n\n{prompt}{default_hint}"
             keyboard = InlineKeyboardMarkup([
                 [
-                    InlineKeyboardButton("✓ Yes", callback_data="update_prompt:y"),
-                    InlineKeyboardButton("✗ No", callback_data="update_prompt:n"),
+                    InlineKeyboardButton("✓ 是", callback_data="update_prompt:y"),
+                    InlineKeyboardButton("✗ 否", callback_data="update_prompt:n"),
                 ]
             ])
             msg = await self._bot.send_message(
@@ -1209,9 +1209,9 @@ class TelegramAdapter(BasePlatformAdapter):
         try:
             cmd_preview = command[:3800] + "..." if len(command) > 3800 else command
             text = (
-                f"⚠️ <b>Command Approval Required</b>\n\n"
+                f"⚠️ <b>需要命令批准</b>\n\n"
                 f"<pre>{_html.escape(cmd_preview)}</pre>\n\n"
-                f"Reason: {_html.escape(description)}"
+                f"原因：{_html.escape(description)}"
             )
 
             # Resolve thread context for thread replies
@@ -1227,12 +1227,12 @@ class TelegramAdapter(BasePlatformAdapter):
 
             keyboard = InlineKeyboardMarkup([
                 [
-                    InlineKeyboardButton("✅ Allow Once", callback_data=f"ea:once:{approval_id}"),
-                    InlineKeyboardButton("✅ Session", callback_data=f"ea:session:{approval_id}"),
+                    InlineKeyboardButton("✅ 允许一次", callback_data=f"ea:once:{approval_id}"),
+                    InlineKeyboardButton("✅ 本次会话", callback_data=f"ea:session:{approval_id}"),
                 ],
                 [
-                    InlineKeyboardButton("✅ Always", callback_data=f"ea:always:{approval_id}"),
-                    InlineKeyboardButton("❌ Deny", callback_data=f"ea:deny:{approval_id}"),
+                    InlineKeyboardButton("✅ 始终允许", callback_data=f"ea:always:{approval_id}"),
+                    InlineKeyboardButton("❌ 拒绝", callback_data=f"ea:deny:{approval_id}"),
                 ],
             ])
 
@@ -1295,15 +1295,15 @@ class TelegramAdapter(BasePlatformAdapter):
                 )
 
             rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
-            rows.append([InlineKeyboardButton("✗ Cancel", callback_data="mx")])
+            rows.append([InlineKeyboardButton("✗ 取消", callback_data="mx")])
             keyboard = InlineKeyboardMarkup(rows)
 
             provider_label = get_label(current_provider)
             text = (
-                f"⚙ *Model Configuration*\n\n"
-                f"Current model: `{current_model or 'unknown'}`\n"
-                f"Provider: {provider_label}\n\n"
-                f"Select a provider:"
+                f"⚙ *模型配置*\n\n"
+                f"当前模型：`{current_model or '未知'}`\n"
+                f"提供商：{provider_label}\n\n"
+                f"选择提供商："
             )
 
             thread_id = metadata.get("thread_id") if metadata else None
@@ -1360,18 +1360,18 @@ class TelegramAdapter(BasePlatformAdapter):
         if total_pages > 1:
             nav: list = []
             if page > 0:
-                nav.append(InlineKeyboardButton("◀ Prev", callback_data=f"mg:{page - 1}"))
+                nav.append(InlineKeyboardButton("◀ 上一页", callback_data=f"mg:{page - 1}"))
             nav.append(InlineKeyboardButton(f"{page + 1}/{total_pages}", callback_data="mx:noop"))
             if page < total_pages - 1:
-                nav.append(InlineKeyboardButton("Next ▶", callback_data=f"mg:{page + 1}"))
+                nav.append(InlineKeyboardButton("下一页 ▶", callback_data=f"mg:{page + 1}"))
             rows.append(nav)
 
         rows.append([
-            InlineKeyboardButton("◀ Back", callback_data="mb"),
+            InlineKeyboardButton("◀ 返回", callback_data="mb"),
             InlineKeyboardButton("✗ Cancel", callback_data="mx"),
         ])
 
-        page_info = f" ({start + 1}–{end} of {total})" if total_pages > 1 else ""
+        page_info = f" ({start + 1}–{end} / {total})" if total_pages > 1 else ""
         return InlineKeyboardMarkup(rows), page_info
 
     async def _handle_model_picker_callback(
@@ -1380,7 +1380,7 @@ class TelegramAdapter(BasePlatformAdapter):
         """Handle model picker inline keyboard callbacks (mp:/mm:/mb:/mx:/mg:)."""
         state = self._model_picker_state.get(chat_id)
         if not state:
-            await query.answer(text="Picker expired — use /model again.")
+            await query.answer(text="选择器已过期，请重新使用 /model 命令。")
             return
 
         try:
@@ -1397,7 +1397,7 @@ class TelegramAdapter(BasePlatformAdapter):
                 None,
             )
             if not provider:
-                await query.answer(text="Provider not found.")
+                await query.answer(text="未找到该提供商。")
                 return
 
             models = provider.get("models", [])
@@ -1411,13 +1411,13 @@ class TelegramAdapter(BasePlatformAdapter):
             pname = provider.get("name", provider_slug)
             total = provider.get("total_models", len(models))
             shown = len(models)
-            extra = f"\n_{total - shown} more available — type `/model <name>` directly_" if total > shown else ""
+            extra = f"\n_{total - shown} 更多可用——直接输入 `/model <name>`_" if total > shown else ""
 
             await query.edit_message_text(
                 text=(
-                    f"⚙ *Model Configuration*\n\n"
-                    f"Provider: *{pname}*{page_info}\n"
-                    f"Select a model:{extra}"
+                    f"⚙ *模型配置*\n\n"
+                    f"提供商：*{pname}*{page_info}\n"
+                    f"选择模型：{extra}"
                 ),
                 parse_mode=ParseMode.MARKDOWN,
                 reply_markup=keyboard,
@@ -1429,7 +1429,7 @@ class TelegramAdapter(BasePlatformAdapter):
             try:
                 page = int(data[3:])
             except ValueError:
-                await query.answer(text="Invalid page.")
+                await query.answer(text="无效的页码。")
                 return
 
             models = state.get("model_list", [])
@@ -1445,13 +1445,13 @@ class TelegramAdapter(BasePlatformAdapter):
             )
             total = provider.get("total_models", len(models)) if provider else len(models)
             shown = len(models)
-            extra = f"\n_{total - shown} more available — type `/model <name>` directly_" if total > shown else ""
+            extra = f"\n_{total - shown} 更多可用——直接输入 `/model <name>`_" if total > shown else ""
 
             await query.edit_message_text(
                 text=(
-                    f"⚙ *Model Configuration*\n\n"
-                    f"Provider: *{pname}*{page_info}\n"
-                    f"Select a model:{extra}"
+                    f"⚙ *模型配置*\n\n"
+                    f"提供商：*{pname}*{page_info}\n"
+                    f"选择模型：{extra}"
                 ),
                 parse_mode=ParseMode.MARKDOWN,
                 reply_markup=keyboard,
@@ -1463,12 +1463,12 @@ class TelegramAdapter(BasePlatformAdapter):
             try:
                 idx = int(data[3:])
             except ValueError:
-                await query.answer(text="Invalid selection.")
+                await query.answer(text="无效的选择。")
                 return
 
             model_list = state.get("model_list", [])
             if idx < 0 or idx >= len(model_list):
-                await query.answer(text="Invalid model index.")
+                await query.answer(text="无效的模型索引。")
                 return
 
             model_id = model_list[idx]
@@ -1476,14 +1476,14 @@ class TelegramAdapter(BasePlatformAdapter):
             callback = state.get("on_model_selected")
 
             if not callback:
-                await query.answer(text="Picker expired.")
+                await query.answer(text="选择器已过期。")
                 return
 
             try:
                 result_text = await callback(chat_id, model_id, provider_slug)
             except Exception as exc:
                 logger.error("Model picker switch failed: %s", exc)
-                result_text = f"Error switching model: {exc}"
+                result_text = f"切换模型出错：{exc}"
 
             # Edit message to show confirmation, remove buttons
             try:
@@ -1502,7 +1502,7 @@ class TelegramAdapter(BasePlatformAdapter):
                     )
                 except Exception:
                     pass
-            await query.answer(text="Model switched!")
+            await query.answer(text="模型已切换！")
 
             # Clean up state
             self._model_picker_state.pop(chat_id, None)
@@ -1520,7 +1520,7 @@ class TelegramAdapter(BasePlatformAdapter):
                 )
 
             rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
-            rows.append([InlineKeyboardButton("✗ Cancel", callback_data="mx")])
+            rows.append([InlineKeyboardButton("✗ 取消", callback_data="mx")])
             keyboard = InlineKeyboardMarkup(rows)
 
             try:
@@ -1530,10 +1530,10 @@ class TelegramAdapter(BasePlatformAdapter):
 
             await query.edit_message_text(
                 text=(
-                    f"⚙ *Model Configuration*\n\n"
+                    f"⚙ *模型配置*\n\n"
                     f"Current model: `{state['current_model'] or 'unknown'}`\n"
-                    f"Provider: {provider_label}\n\n"
-                    f"Select a provider:"
+                    f"提供商：{provider_label}\n\n"
+                    f"选择提供商："
                 ),
                 parse_mode=ParseMode.MARKDOWN,
                 reply_markup=keyboard,
@@ -1544,7 +1544,7 @@ class TelegramAdapter(BasePlatformAdapter):
             # --- Cancel ---
             self._model_picker_state.pop(chat_id, None)
             await query.edit_message_text(
-                text="Model selection cancelled.",
+                text="模型选择已取消。",
                 reply_markup=None,
             )
             await query.answer()
@@ -1577,29 +1577,29 @@ class TelegramAdapter(BasePlatformAdapter):
                 try:
                     approval_id = int(parts[2])
                 except (ValueError, IndexError):
-                    await query.answer(text="Invalid approval data.")
+                    await query.answer(text="无效的批准数据。")
                     return
 
                 # Only authorized users may click approval buttons.
                 caller_id = str(getattr(query.from_user, "id", ""))
                 if not self._is_callback_user_authorized(caller_id):
-                    await query.answer(text="⛔ You are not authorized to approve commands.")
+                    await query.answer(text="⛔ 你没有权限批准此命令。")
                     return
 
                 session_key = self._approval_state.pop(approval_id, None)
                 if not session_key:
-                    await query.answer(text="This approval has already been resolved.")
+                    await query.answer(text="此批准已处理完毕。")
                     return
 
                 # Map choice to human-readable label
                 label_map = {
-                    "once": "✅ Approved once",
-                    "session": "✅ Approved for session",
-                    "always": "✅ Approved permanently",
-                    "deny": "❌ Denied",
+                    "once": "✅ 已允许一次",
+                    "session": "✅ 已允许本次会话",
+                    "always": "✅ 已永久允许",
+                    "deny": "❌ 已拒绝",
                 }
                 user_display = getattr(query.from_user, "first_name", "User")
-                label = label_map.get(choice, "Resolved")
+                label = label_map.get(choice, "已决定")
 
                 await query.answer(text=label)
 
@@ -1631,14 +1631,14 @@ class TelegramAdapter(BasePlatformAdapter):
         answer = data.split(":", 1)[1]  # "y" or "n"
         caller_id = str(getattr(query.from_user, "id", ""))
         if not self._is_callback_user_authorized(caller_id):
-            await query.answer(text="⛔ You are not authorized to answer update prompts.")
+            await query.answer(text="⛔ 你没有权限回答此更新提示。")
             return
-        await query.answer(text=f"Sent '{answer}' to the update process.")
+        await query.answer(text=f"已发送 '{answer}' 到更新进程。")
         # Edit the message to show the choice and remove buttons
-        label = "Yes" if answer == "y" else "No"
+        label = "是" if answer == "y" else "否"
         try:
             await query.edit_message_text(
-                text=f"⚕ Update prompt answered: *{label}*",
+                text=f"⚕ 更新提示已回答：*{label}*",
                 parse_mode=ParseMode.MARKDOWN,
                 reply_markup=None,
             )
