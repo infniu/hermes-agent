@@ -1453,6 +1453,7 @@ class FeishuAdapter(BasePlatformAdapter):
     async def send_exec_approval(
         self, chat_id: str, command: str, session_key: str,
         description: str = "dangerous command",
+        explanation: str = "",
         metadata: Optional[Dict[str, Any]] = None,
     ) -> SendResult:
         """Send an interactive card with approval buttons.
@@ -1476,6 +1477,7 @@ class FeishuAdapter(BasePlatformAdapter):
                     "value": {"hermes_action": action_name, "approval_id": approval_id},
                 }
 
+            explanation_text = f"\n\n📝 **说明：**{explanation}" if explanation else ""
             card = {
                 "config": {"wide_screen_mode": True},
                 "header": {
@@ -1485,7 +1487,8 @@ class FeishuAdapter(BasePlatformAdapter):
                 "elements": [
                     {
                         "tag": "markdown",
-                        "content": f"```\n{cmd_preview}\n```\n**Reason:** {description}",
+                        "content": f"```\n{cmd_preview}\n```\n**Reason:** {description}"
+                                     f"{explanation_text}",
                     },
                     {
                         "tag": "action",

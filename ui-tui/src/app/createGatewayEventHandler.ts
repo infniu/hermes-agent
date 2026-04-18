@@ -282,7 +282,7 @@ export function createGatewayEventHandler(ctx: GatewayEventHandlerContext): (ev:
       case 'approval.request': {
         const description = String(ev.payload.description ?? 'dangerous command')
 
-        patchOverlayState({ approval: { command: String(ev.payload.command ?? ''), description } })
+        patchOverlayState({ approval: { command: String(ev.payload.command ?? ''), description, explanation: ev.payload.explanation ?? '' } })
         turnController.pushActivity(`approval needed · ${description}`, 'warn')
         setStatus('approval needed')
 

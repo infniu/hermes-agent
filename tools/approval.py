@@ -74,69 +74,119 @@ _SENSITIVE_WRITE_TARGET = (
 # =========================================================================
 
 DANGEROUS_PATTERNS = [
-    (r'\brm\s+(-[^\s]*\s+)*/', "delete in root path"),
-    (r'\brm\s+-[^\s]*r', "recursive delete"),
-    (r'\brm\s+--recursive\b', "recursive delete (long flag)"),
-    (r'\bchmod\s+(-[^\s]*\s+)*(777|666|o\+[rwx]*w|a\+[rwx]*w)\b', "world/other-writable permissions"),
-    (r'\bchmod\s+--recursive\b.*(777|666|o\+[rwx]*w|a\+[rwx]*w)', "recursive world/other-writable (long flag)"),
-    (r'\bchown\s+(-[^\s]*)?R\s+root', "recursive chown to root"),
-    (r'\bchown\s+--recursive\b.*root', "recursive chown to root (long flag)"),
-    (r'\bmkfs\b', "format filesystem"),
-    (r'\bdd\s+.*if=', "disk copy"),
-    (r'>\s*/dev/sd', "write to block device"),
-    (r'\bDROP\s+(TABLE|DATABASE)\b', "SQL DROP"),
-    (r'\bDELETE\s+FROM\b(?!.*\bWHERE\b)', "SQL DELETE without WHERE"),
-    (r'\bTRUNCATE\s+(TABLE)?\s*\w', "SQL TRUNCATE"),
-    (r'>\s*/etc/', "overwrite system config"),
-    (r'\bsystemctl\s+(-[^\s]+\s+)*(stop|restart|disable|mask)\b', "stop/restart system service"),
-    (r'\bkill\s+-9\s+-1\b', "kill all processes"),
-    (r'\bpkill\s+-9\b', "force kill processes"),
-    (r':\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:', "fork bomb"),
+    (r'\brm\s+(-[^\s]*\s+)*/', "在根路径下删除文件"),
+    (r'\brm\s+-[^\s]*r', "递归删除（不可恢复）"),
+    (r'\brm\s+--recursive\b', "递归删除（不可恢复）"),
+    (r'\bchmod\s+(-[^\s]*\s+)*(777|666|o\+[rwx]*w|a\+[rwx]*w)\b', "设置全球/其他用户可写权限"),
+    (r'\bchmod\s+--recursive\b.*(777|666|o\+[rwx]*w|a\+[rwx]*w)', "递归设置全球/其他用户可写权限"),
+    (r'\bchown\s+(-[^\s]*)?R\s+root', "递归更改文件所有者为 root"),
+    (r'\bchown\s+--recursive\b.*root', "递归更改文件所有者为 root"),
+    (r'\bmkfs\b', "格式化文件系统"),
+    (r'\bdd\s+.*if=', "磁盘拷贝"),
+    (r'>\s*/dev/sd', "直接写入块设备"),
+    (r'\bDROP\s+(TABLE|DATABASE)\b', "SQL DROP（删除数据库/表）"),
+    (r'\bDELETE\s+FROM\b(?!.*\bWHERE\b)', "SQL DELETE 不带 WHERE 条件"),
+    (r'\bTRUNCATE\s+(TABLE)?\s*\w', "SQL TRUNCATE（清空表）"),
+    (r'>\s*/etc/', "覆盖 /etc/ 系统配置文件"),
+    (r'\bsystemctl\s+(-[^\s]+\s+)*(stop|restart|disable|mask)\b', "停止/重启系统服务"),
+    (r'\bkill\s+-9\s+-1\b', "杀死所有进程（系统将不稳定）"),
+    (r'\bpkill\s+-9\b', "强制杀死进程"),
+    (r':\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:', "Fork 炸弹（会耗尽系统资源）"),
     # Any shell invocation via -c or combined flags like -lc, -ic, etc.
-    (r'\b(bash|sh|zsh|ksh)\s+-[^\s]*c(\s+|$)', "shell command via -c/-lc flag"),
-    (r'\b(python[23]?|perl|ruby|node)\s+-[ec]\s+', "script execution via -e/-c flag"),
-    (r'\b(curl|wget)\b.*\|\s*(ba)?sh\b', "pipe remote content to shell"),
-    (r'\b(bash|sh|zsh|ksh)\s+<\s*<?\s*\(\s*(curl|wget)\b', "execute remote script via process substitution"),
-    (rf'\btee\b.*["\']?{_SENSITIVE_WRITE_TARGET}', "overwrite system file via tee"),
-    (rf'>>?\s*["\']?{_SENSITIVE_WRITE_TARGET}', "overwrite system file via redirection"),
-    (r'\bxargs\s+.*\brm\b', "xargs with rm"),
-    (r'\bfind\b.*-exec\s+(/\S*/)?rm\b', "find -exec rm"),
-    (r'\bfind\b.*-delete\b', "find -delete"),
+    (r'\b(bash|sh|zsh|ksh)\s+-[^\s]*c(\s+|$)', "通过 -c 标志执行 Shell 命令"),
+    (r'\b(python[23]?|perl|ruby|node)\s+-[ec]\s+', "通过 -e/-c 标志执行脚本代码"),
+    (r'\b(curl|wget)\b.*\|\s*(ba)?sh\b', "下载远程内容并通过管道执行"),
+    (r'\b(bash|sh|zsh|ksh)\s+<\s*<?\s*\(\s*(curl|wget)\b', "通过进程替换执行远程脚本"),
+    (rf'\btee\b.*["\']?{_SENSITIVE_WRITE_TARGET}', "通过 tee 覆盖系统文件"),
+    (rf'>>?\s*["\']?{_SENSITIVE_WRITE_TARGET}', "通过重定向覆盖系统文件"),
+    (r'\bxargs\s+.*\brm\b', "xargs 配合 rm 删除文件"),
+    (r'\bfind\b.*-exec\s+(/\S*/)?rm\b', "find -exec 配合 rm 删除文件"),
+    (r'\bfind\b.*-delete\b', "find -delete 删除文件"),
     # Gateway lifecycle protection: prevent the agent from killing its own
     # gateway process.  These commands trigger a gateway restart/stop that
     # terminates all running agents mid-work.
-    (r'\bhermes\s+gateway\s+(stop|restart)\b', "stop/restart hermes gateway (kills running agents)"),
-    (r'\bhermes\s+update\b', "hermes update (restarts gateway, kills running agents)"),
+    (r'\bhermes\s+gateway\s+(stop|restart)\b', "停止/重启 Hermes Gateway（中继正在运行的任务）"),
+    (r'\bhermes\s+update\b', "更新 Hermes（会重启 Gateway）"),
     # Gateway protection: never start gateway outside systemd management
-    (r'gateway\s+run\b.*(&\s*$|&\s*;|\bdisown\b|\bsetsid\b)', "start gateway outside systemd (use 'systemctl --user restart hermes-gateway')"),
-    (r'\bnohup\b.*gateway\s+run\b', "start gateway outside systemd (use 'systemctl --user restart hermes-gateway')"),
+    (r'gateway\s+run\b.*(&\s*$|&\s*;|\bdisown\b|\bsetsid\b)', "在 systemd 之外启动 Gateway"),
+    (r'\bnohup\b.*gateway\s+run\b', "通过 nohup 启动 Gateway"),
     # Self-termination protection: prevent agent from killing its own process
-    (r'\b(pkill|killall)\b.*\b(hermes|gateway|cli\.py)\b', "kill hermes/gateway process (self-termination)"),
+    (r'\b(pkill|killall)\b.*\b(hermes|gateway|cli\.py)\b', "杀死 Hermes/Gateway 进程（自终止）"),
     # Self-termination via kill + command substitution (pgrep/pidof).
     # The name-based pattern above catches `pkill hermes` but not
     # `kill -9 $(pgrep -f hermes)` because the substitution is opaque
     # to regex at detection time. Catch the structural pattern instead.
-    (r'\bkill\b.*\$\(\s*pgrep\b', "kill process via pgrep expansion (self-termination)"),
-    (r'\bkill\b.*`\s*pgrep\b', "kill process via backtick pgrep expansion (self-termination)"),
+    (r'\bkill\b.*\$\(\s*pgrep\b', "通过 pgrep 展开杀死进程"),
+    (r'\bkill\b.*`\s*pgrep\b', "通过 pgrep 展开杀死进程"),
     # File copy/move/edit into sensitive system paths
-    (r'\b(cp|mv|install)\b.*\s/etc/', "copy/move file into /etc/"),
-    (r'\bsed\s+-[^\s]*i.*\s/etc/', "in-place edit of system config"),
-    (r'\bsed\s+--in-place\b.*\s/etc/', "in-place edit of system config (long flag)"),
+    (r'\b(cp|mv|install)\b.*\s/etc/', "复制/移动文件到 /etc/"),
+    (r'\bsed\s+-[^\s]*i.*\s/etc/', "原地编辑 /etc/ 系统配置"),
+    (r'\bsed\s+--in-place\b.*\s/etc/', "原地编辑 /etc/ 系统配置"),
     # Script execution via heredoc — bypasses the -e/-c flag patterns above.
     # `python3 << 'EOF'` feeds arbitrary code via stdin without -c/-e flags.
-    (r'\b(python[23]?|perl|ruby|node)\s+<<', "script execution via heredoc"),
+    (r'\b(python[23]?|perl|ruby|node)\s+<<', "通过 heredoc 执行脚本"),
     # Git destructive operations that can lose uncommitted work or rewrite
     # shared history. Not captured by rm/chmod/etc patterns.
-    (r'\bgit\s+reset\s+--hard\b', "git reset --hard (destroys uncommitted changes)"),
-    (r'\bgit\s+push\b.*--force\b', "git force push (rewrites remote history)"),
-    (r'\bgit\s+push\b.*-f\b', "git force push short flag (rewrites remote history)"),
-    (r'\bgit\s+clean\s+-[^\s]*f', "git clean with force (deletes untracked files)"),
-    (r'\bgit\s+branch\s+-D\b', "git branch force delete"),
+    (r'\bgit\s+reset\s+--hard\b', "git reset --hard（丢失未提交的更改）"),
+    (r'\bgit\s+push\b.*--force\b', "git 强制推送（重写远程历史）"),
+    (r'\bgit\s+push\b.*-f\b', "git 强制推送（-f 标志）"),
+    (r'\bgit\s+clean\s+-[^\s]*f', "git clean -f（删除未跟踪文件）"),
+    (r'\bgit\s+branch\s+-D\b', "git 强制删除分支"),
     # Script execution after chmod +x — catches the two-step pattern where
     # a script is first made executable then immediately run. The script
     # content may contain dangerous commands that individual patterns miss.
-    (r'\bchmod\s+\+x\b.*[;&|]+\s*\./', "chmod +x followed by immediate execution"),
+    (r'\bchmod\s+\+x\b.*[;&|]+\s*\./', "chmod +x 后立即执行脚本"),
 ]
+
+# Human-readable explanations for dangerous commands
+# Maps pattern description (second element of DANGEROUS_PATTERNS tuples) to explanation
+_DANGEROUS_EXPLANATIONS: dict[str, str] = {
+    "在根路径下删除文件": "此命令在根路径下删除文件。风险：可能误删系统关键文件，导致系统无法启动。",
+    "递归删除（不可恢复）": "此命令将递归删除指定目录及其所有内容。风险：不可恢复，误删可能导致重要文件丢失。建议：确认路径正确且有备份后再执行。",
+    "设置全球/其他用户可写权限": "此命令设置全球/其他用户可写权限。风险：安全风险，任何用户都可以修改这些文件。",
+    "递归设置全球/其他用户可写权限": "此命令递归设置全球/其他用户可写权限。风险：安全风险极大。",
+    "递归更改文件所有者为 root": "此命令将文件/目录所有者递归改为 root。风险：可能破坏文件所有权，导致原所有者无法访问文件。",
+    "格式化文件系统": "此命令将格式化文件系统。风险：会清除磁盘上的所有数据，不可恢复。",
+    "磁盘拷贝": "此命令进行磁盘拷贝。风险：如果目标设备选错，会覆盖并摧毁目标磁盘上的所有数据。",
+    "直接写入块设备": "此命令直接写入块设备。风险：会覆盖并摧毁设备上的所有数据。",
+    "SQL DROP（删除数据库/表）": "此命令删除数据库表或整个数据库。风险：数据永久丢失，不可恢复。",
+    "SQL DELETE 不带 WHERE 条件": "此命令执行不带 WHERE 条件的 DELETE。风险：将删除表中所有数据。",
+    "SQL TRUNCATE（清空表）": "此命令清空数据库表。风险：数据永久丢失，不可恢复。",
+    "覆盖 /etc/ 系统配置文件": "此命令覆盖系统配置文件。风险：可能破坏系统配置，导致服务无法正常运行。",
+    "停止/重启系统服务": "此命令停止或重启系统服务。风险：可能影响系统正常运行。",
+    "杀死所有进程（系统将不稳定）": "此命令杀死所有进程。风险：系统将变得不稳定，可能需要重启。",
+    "强制杀死进程": "此命令强制杀死进程。风险：可能造成数据丢失或文件损坏。",
+    "Fork 炸弹（会耗尽系统资源）": "此命令是 fork 炸弹。风险：会耗尽系统资源，导致系统无响应。",
+    "通过 -c 标志执行 Shell 命令": "此命令通过 -c 标志执行 shell 命令。风险：可能执行任意恶意代码。",
+    "通过 -e/-c 标志执行脚本代码": "此命令通过 -e/-c 标志执行脚本代码。风险：可能执行任意恶意代码。",
+    "下载远程内容并通过管道执行": "此命令将远程内容通过管道执行。风险：可能下载并执行恶意脚本。",
+    "通过进程替换执行远程脚本": "此命令通过进程替换执行远程脚本。风险：可能下载并执行恶意代码。",
+    "通过 tee 覆盖系统文件": "此命令通过 tee 覆盖系统文件。风险：可能破坏系统配置。",
+    "通过重定向覆盖系统文件": "此命令通过重定向覆盖系统文件。风险：可能破坏系统配置。",
+    "xargs 配合 rm 删除文件": "此命令结合 xargs 执行 rm。风险：可能误删更多文件。",
+    "find -exec 配合 rm 删除文件": "此命令通过 find -exec 执行 rm。风险：可能误删更多文件。",
+    "find -delete 删除文件": "此命令使用 find -delete 删除文件。风险：可能误删重要文件。",
+    "停止/重启 Hermes Gateway（中继正在运行的任务）": "此命令停止或重启 Hermes Gateway。风险：将中断所有正在运行的 agent 任务。",
+    "更新 Hermes（会重启 Gateway）": "此命令更新 Hermes。风险：将重启 Gateway 并中断所有正在运行的任务。",
+    "在 systemd 之外启动 Gateway": "此命令在 systemd 之外启动 Gateway。风险：不推荐，可能导致管理问题。",
+    "通过 nohup 启动 Gateway": "此命令通过 nohup 启动 Gateway。风险：不推荐，可能导致管理问题。",
+    "杀死 Hermes/Gateway 进程（自终止）": "此命令杀死 Hermes 或 Gateway 进程。风险：会导致当前任务中断。",
+    "通过 pgrep 展开杀死进程": "此命令通过 pgrep 展开杀死进程。风险：可能误杀其他进程。",
+    "复制/移动文件到 /etc/": "此命令复制或移动文件到 /etc/ 目录。风险：可能覆盖系统配置文件。",
+    "原地编辑 /etc/ 系统配置": "此命令原地编辑系统配置文件。风险：可能破坏系统配置。",
+    "通过 heredoc 执行脚本": "此命令通过 heredoc 执行脚本。风险：可能执行任意代码。",
+    "git reset --hard（丢失未提交的更改）": "此命令执行 git reset --hard。风险：将丢失所有未提交的更改。",
+    "git 强制推送（重写远程历史）": "此命令强制推送到远程仓库。风险：会重写远程历史，可能覆盖他人的更改。",
+    "git 强制推送（-f 标志）": "此命令强制推送到远程仓库（短标志 -f）。风险：会重写远程历史。",
+    "git clean -f（删除未跟踪文件）": "此命令执行 git clean -f。风险：会删除所有未跟踪的文件，无法恢复。",
+    "git 强制删除分支": "此命令强制删除 Git 分支。风险：分支上的更改可能丢失。",
+    "chmod +x 后立即执行脚本": "此命令先给脚本加执行权限然后立即运行。风险：可能执行恶意脚本。",
+}
+
+
+def _get_explanation(description: str) -> str:
+    """Get the explanation for a dangerous command description."""
+    return _DANGEROUS_EXPLANATIONS.get(description, "")
 
 
 def _legacy_pattern_key(pattern: str) -> str:
@@ -807,6 +857,7 @@ def check_all_command_guards(command: str, env_type: str,
                 "pattern_key": primary_key,
                 "pattern_keys": all_keys,
                 "description": combined_desc,
+                "explanation": _get_explanation(warnings[0][1]) if warnings else "",
             }
             entry = _ApprovalEntry(approval_data)
             with _lock:

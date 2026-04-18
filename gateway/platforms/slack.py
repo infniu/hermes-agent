@@ -1222,6 +1222,7 @@ class SlackAdapter(BasePlatformAdapter):
     async def send_exec_approval(
         self, chat_id: str, command: str, session_key: str,
         description: str = "dangerous command",
+        explanation: str = "",
         metadata: Optional[Dict[str, Any]] = None,
     ) -> SendResult:
         """Send a Block Kit approval prompt with interactive buttons.
@@ -1236,6 +1237,7 @@ class SlackAdapter(BasePlatformAdapter):
             cmd_preview = command[:2900] + "..." if len(command) > 2900 else command
             thread_ts = self._resolve_thread_ts(None, metadata)
 
+            explanation_text = f"\n\n📝 *说明：* {explanation}" if explanation else ""
             blocks = [
                 {
                     "type": "section",
@@ -1245,6 +1247,7 @@ class SlackAdapter(BasePlatformAdapter):
                             f":warning: *Command Approval Required*\n"
                             f"```{cmd_preview}```\n"
                             f"Reason: {description}"
+                            f"{explanation_text}"
                         ),
                     },
                 },

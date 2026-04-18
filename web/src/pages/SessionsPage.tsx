@@ -29,6 +29,8 @@ const SOURCE_CONFIG: Record<string, { icon: typeof Terminal; color: string }> = 
   slack: { icon: MessageSquare, color: "text-[oklch(0.7_0.15_155)]" },
   whatsapp: { icon: Globe, color: "text-success" },
   cron: { icon: Clock, color: "text-warning" },
+  weixin: { icon: MessageCircle, color: "text-[oklch(0.7_0.2_140)]" },
+  feishu: { icon: MessageSquare, color: "text-[oklch(0.65_0.2_250)]" },
 };
 
 /** Render an FTS5 snippet with highlighted matches.
@@ -301,13 +303,31 @@ export default function SessionsPage() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [searchResults, setSearchResults] = useState<SessionSearchResult[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [sourceFilter, setSourceFilter] = useState<string | null>(null);
+  const [sourceCounts, setSourceCounts] = useState<Record<string, number>>({});
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
   const { t } = useI18n();
 
-  const loadSessions = useCallback((p: number) => {
+  // Platform display order
+  const SOURCE_ORDER = ["cli", "telegram", "feishu", "weixin", "cron", "discord", "slack", "whatsapp"];
+
+  // Fetch session counts per source on mount
+  useEffect(() => {
+    api.getSessionCounts()
+      .then((resp) => {
+        const counts: Record<string, number> = {};
+        for (const item of resp.counts) {
+          counts[item.source] = item.count;
+        }
+        setSourceCounts(counts);
+      })
+      .catch(() => {});
+  }, []);
+
+  const loadSessions = useCallback((p: number, source?: string | null) => {
     setLoading(true);
     api
-      .getSessions(PAGE_SIZE, p * PAGE_SIZE)
+      .getSessions(PAGE_SIZE, p * PAGE_SIZE, source ?? undefined)
       .then((resp) => {
         setSessions(resp.sessions);
         setTotal(resp.total);
@@ -317,8 +337,8 @@ export default function SessionsPage() {
   }, []);
 
   useEffect(() => {
-    loadSessions(page);
-  }, [loadSessions, page]);
+    loadSessions(page, sourceFilter);
+  }, [loadSessions, page, sourceFilter]);
 
   // Debounced FTS search
   useEffect(() => {
@@ -410,6 +430,66 @@ export default function SessionsPage() {
             </button>
           )}
         </div>
+      </div>
+
+      {/* Platform filter buttons */}
+      <div className="flex flex-wrap gap-1.5">
+        <Button
+          variant={sourceFilter === null ? "default" : "outline"}
+          size="sm"
+          className="h-7 text-xs"
+          onClick={() => {
+            setSourceFilter(null);
+            setPage(0);
+          }}
+        >
+          全部{total > 0 ? `[${total}]` : ""}
+        </Button>
+        {SOURCE_ORDER.filter((key) => SOURCE_CONFIG[key]).map((key) => {
+          const config = SOURCE_CONFIG[key];
+          const Icon = config.icon;
+          const count = sourceCounts[key] ?? 0;
+          return (
+            <Button
+              key={key}
+              variant={sourceFilter === key ? "default" : "outline"}
+              size="sm"
+              className="h-7 text-xs gap-1.5"
+              onClick={() => {
+                setSourceFilter(key);
+                setPage(0);
+              }}
+            >
+              <Icon className="h-3 w-3" />
+              {key === "weixin" ? "微信" : key === "feishu" ? "飞书" : key.charAt(0).toUpperCase() + key.slice(1)}
+              {count > 0 ? `[${count}]` : ""}
+            </Button>
+          );
+        })}
+        {/* Other platforms not in SOURCE_ORDER */}
+        {Object.keys(SOURCE_CONFIG)
+          .filter((key) => !SOURCE_ORDER.includes(key))
+          .map((key) => {
+            const config = SOURCE_CONFIG[key];
+            const Icon = config.icon;
+            const count = sourceCounts[key] ?? 0;
+            return (
+              <Button
+                key={key}
+                variant={sourceFilter === key ? "default" : "outline"}
+                size="sm"
+                className="h-7 text-xs gap-1.5"
+                onClick={() => {
+                  setSourceFilter(key);
+                  setPage(0);
+                }}
+              >
+                <Icon className="h-3 w-3" />
+                {key === "weixin" ? "微信" : key === "feishu" ? "飞书" : key.charAt(0).toUpperCase() + key.slice(1)}
+                {count > 0 ? `[${count}]` : ""}
+              </Button>
+            );
+          })}
       </div>
 
       {filtered.length === 0 ? (

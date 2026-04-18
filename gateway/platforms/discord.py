@@ -2603,6 +2603,7 @@ class DiscordAdapter(BasePlatformAdapter):
     async def send_exec_approval(
         self, chat_id: str, command: str, session_key: str,
         description: str = "dangerous command",
+        explanation: str = "",
         metadata: Optional[dict] = None,
     ) -> SendResult:
         """
@@ -2627,12 +2628,15 @@ class DiscordAdapter(BasePlatformAdapter):
             # Discord embed description limit is 4096; show full command up to that
             max_desc = 4088
             cmd_display = command if len(command) <= max_desc else command[: max_desc - 3] + "..."
+            explanation_field = f"\n\n📝 说明：{explanation}" if explanation else ""
             embed = discord.Embed(
                 title="⚠️ Command Approval Required",
                 description=f"```\n{cmd_display}\n```",
                 color=discord.Color.orange(),
             )
             embed.add_field(name="Reason", value=description, inline=False)
+            if explanation:
+                embed.add_field(name="说明", value=explanation, inline=False)
 
             view = ExecApprovalView(
                 session_key=session_key,

@@ -27,6 +27,7 @@ export interface SubagentProgress {
 export interface ApprovalReq {
   command: string
   description: string
+  explanation?: string
 }
 
 export interface ClarifyReq {

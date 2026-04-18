@@ -477,13 +477,20 @@ async def get_status():
 
 
 @app.get("/api/sessions")
-async def get_sessions(limit: int = 20, offset: int = 0):
+async def get_sessions(limit: int = 20, offset: int = 0, source: str = None):
+    """List sessions with optional source/platform filter.
+
+    Args:
+        limit: Max sessions to return (default 20)
+        offset: Pagination offset (default 0)
+        source: Filter by session source/platform (e.g. 'weixin', 'feishu', 'telegram', 'cli', 'cron')
+    """
     try:
         from hermes_state import SessionDB
         db = SessionDB()
         try:
-            sessions = db.list_sessions_rich(limit=limit, offset=offset)
-            total = db.session_count()
+            sessions = db.list_sessions_rich(source=source, limit=limit, offset=offset)
+            total = db.session_count(source=source)
             now = time.time()
             for s in sessions:
                 s["is_active"] = (
@@ -495,6 +502,26 @@ async def get_sessions(limit: int = 20, offset: int = 0):
             db.close()
     except Exception as e:
         _log.exception("GET /api/sessions failed")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@app.get("/api/sessions/counts")
+async def get_session_counts():
+    """Return session counts grouped by source/platform."""
+    try:
+        from hermes_state import SessionDB
+        db = SessionDB()
+        try:
+            cursor = db._conn.execute(
+                "SELECT COALESCE(source, 'local') AS source, COUNT(*) AS count "
+                "FROM sessions GROUP BY COALESCE(source, 'local') ORDER BY count DESC"
+            )
+            rows = cursor.fetchall()
+            return {"counts": [{"source": row[0], "count": row[1]} for row in rows]}
+        finally:
+            db.close()
+    except Exception:
+        _log.exception("GET /api/sessions/counts failed")
         raise HTTPException(status_code=500, detail="Internal server error")
 
 

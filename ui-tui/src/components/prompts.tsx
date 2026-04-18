@@ -40,6 +40,10 @@ export function ApprovalPrompt({ onChoice, req, t }: ApprovalPromptProps) {
         ⚠ approval required · {req.description}
       </Text>
 
+      {req.explanation ? (
+        <Text color={t.color.dim}>{req.explanation}</Text>
+      ) : null}
+
       <Text color={t.color.cornsilk}> {req.command}</Text>
       <Text />
 
